@@ -390,3 +390,21 @@ jobs:
           build_dir: ./modloader-temp
           keep_history: false
           target_branch: gh-pages
+
+      # Pages 发布成功后，把同一份产物 zip 挂到本仓 release（tag: pages-<上游 tag>）。
+      # 本仓 release 不参与 precheck 指纹（precheck 只读 DoL-Lyra/Lyra 的 release），
+      # 重建同一 tag 时用 --clobber 覆盖旧 zip。
+      - name: Publish artifact to release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPSTREAM_TAG: ${{ needs.precheck.outputs.tag }}
+        run: |
+          RELEASE_TAG="pages-${UPSTREAM_TAG}"
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            echo "release $RELEASE_TAG exists; uploading artifact (clobber)"
+            gh release upload "$RELEASE_TAG" "${{ env.UPLOAD_ARTIFACT_FILEPATH }}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${{ env.UPLOAD_ARTIFACT_FILEPATH }}" \
+              --title "DoL Pages build ${UPSTREAM_TAG}" \
+              --notes "DoL Online build for ${UPSTREAM_TAG}, deployed to gh-pages. Same artifact as the Pages site."
+          fi
