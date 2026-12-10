@@ -340,7 +340,7 @@ jobs:
   # precheck 判定无变化时 build 被跳过，本 job 因 needs 未满足同样跳过，不会重复推送 gh-pages。
   deploy-github:
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, precheck]
     steps:
       - uses: actions/checkout@v6
 
